@@ -1,0 +1,27 @@
+﻿# Local result logs / notes
+*-result.md
+*-result*.md
+task-current.md
+github-hot.md
+
+# Screenshots
+*.png
+*.jpg
+*.jpeg
+
+# Local installers / binaries
+*.msi
+*.exe
+
+# Test artifacts
+cet-pdf-shots/
+cet-pdf-test.js
+cet-pdf-test-results.json
+
+# Scratch folders
+kanji-twins/
+
+# OS junk
+Thumbs.db
+.DS_Store
+Desktop.ini
