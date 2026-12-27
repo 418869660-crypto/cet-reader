@@ -38,7 +38,16 @@ All testing was real-browser E2E against the delivered `D:\muse-work\cet-reader.
 | v3 suite regression on v4 file | v4 | 2026-12-26 | 41/41 passed, 0 page errors | `D:\Temp\cet-pdf3\test.js` | — |
 | Compact reader + HD render + smooth zoom E2E (current gate) | v5 | 2026-12-26 | 26/26 passed, 0 page errors; v4 suite 21/21 + v3 suite 41/41 on v5 file | `D:\Temp\cet-pdf5\test.js` | `D:\Temp\cet-pdf5\results.json`; `shots\` (11 evidence PNGs + smoke/probe); `cet-reader.v4.html` backup |
 | v2 pre-change backup | — | 2026-12-26 | — | — | `D:\Temp\cet-pdf3\cet-reader.v2.html` |
-| Embedded library + finished library E2E (current gate) | v14 | 2026-12-27 | 23/23 passed, 0 page errors; online live check passed (hash match, 92 entries, add/open, finished persist) | `D:\Temp\cet-library\test.mjs`; `D:\Temp\cet-library\live-check.mjs` | `D:\Temp\cet-library\results.json`; `shot-library-mobile.png`, `shot-finished.png`, `shot-lib-imported.png`, `shot-library-desktop-dark.png`, `shot-online.png`; `cet-reader.v13.html` backup |
+| Embedded library + finished library E2E (regression) | v14 | 2026-12-27 | 23/23 passed on v15, 0 page errors; online live check passed | `D:\Temp\cet-library\test.mjs`; `D:\Temp\cet-library\live-check.mjs` | `D:\Temp\cet-library\results.json`; `shot-library-mobile.png`, `shot-finished.png`, `shot-lib-imported.png`, `shot-library-desktop-dark.png`, `shot-online.png`; `cet-reader.v13.html` backup |
+| Year-collapsible library grouping E2E (current gate) | v15 | 2026-12-27 | 15/15 passed, 0 page errors; online live check passed (hash match, 7 years, default collapse, expand/toggle-all/search auto-expand, add/open, finished persist) | `D:\Temp\cet-library\test-year.mjs`; `D:\Temp\cet-library\live-check-year.mjs` | `D:\Temp\cet-library\results-year.json`; `shot-year-collapsed.png`, `shot-year-expanded.png`, `shot-year-desktop-dark.png`, `shot-online-v15.png`; `cet-reader.v14.html` backup |
+
+## Evidence highlights — v15 (15 checks, 2026-12-27)
+
+- **Grouping**: 7 year sections descending `2025→2019`, summing 46 papers / 92 passages; header shows `N 套 · M 篇`; meta mentions `7 个年份`.
+- **Default collapse**: only 2025 expanded (`aria-expanded=true`, body visible); 6 older years collapsed with hidden bodies; `#libToggleAll` label `展开全部`.
+- **Toggle**: clicking year header expands/collapses without creating docs; 展开全部 opens all 7 (label → `收起全部`); 收起全部 closes all 7 (label → `展开全部`, list scrollHeight ≤ 420).
+- **Search**: while all collapsed, searching `horror` auto-expands only matching year groups, hides toggle-all; clearing search restores collapse state with 92 buttons; search auto-expand also works online (`2024年12月六级第1套`).
+- **Add from group**: expanding 2024 and adding first entry opens reader (`真题文库`, 447 words), back shows `已加入 1/18` chip in 2024 header and button `已加入 · 打开`; chip remains visible after reload even when 2024 collapsed; finished state persists; 我导入的 tab stays flat with no year groups / toggle-all; desktop dark mode renders 7 groups without overflow; zero page errors.
 
 ## Evidence highlights — v14 (23 checks, 2026-12-27)
 

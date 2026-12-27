@@ -870,9 +870,21 @@ body.reader-open .wrap{padding-top:calc(56px + env(safe-area-inset-top,0px))}
 .lib-tab{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:750;font-size:14px;min-height:40px;cursor:pointer}
 .lib-tab.on{border-color:var(--navy);background:var(--cet-soft);color:var(--navy)}
 .lib-search{flex:1;min-width:180px;margin:0;padding:10px 14px;font-size:15px}
-.lib-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 10px}
+.lib-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 10px}
 .lib-meta .btn{flex:none}
-.lib-list{display:flex;flex-direction:column;gap:10px;max-height:540px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.lib-list{display:flex;flex-direction:column;gap:8px;max-height:540px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.lib-meta-btns{display:flex;gap:6px;flex:none}
+.lib-year{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;flex:none}
+.lib-year-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:11px 13px;min-height:48px;cursor:pointer;text-align:left;color:var(--ink);font-family:inherit}
+.lib-year-head:hover{background:var(--cet-soft)}
+.lib-year-caret{display:inline-block;width:14px;text-align:center;font-size:12px;color:var(--muted);transition:transform .18s;flex:none}
+.lib-year.collapsed .lib-year-caret{transform:rotate(-90deg)}
+.lib-year-head strong{font-size:15px;letter-spacing:-.01em;flex:none}
+.lib-year-sub{font-size:12px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-year-added{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--cet-soft);color:var(--navy);white-space:nowrap;flex:none}
+.lib-year-body{display:flex;flex-direction:column;gap:8px;padding:10px 10px 10px;border-top:1px dashed var(--line)}
+.lib-year.collapsed .lib-year-body{display:none}
+.lib-year-body .lib-paper{border-radius:12px}
 .lib-paper{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:10px 12px}
 .lib-paper-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .lib-paper-head strong{font-size:14.5px;letter-spacing:-.01em}
@@ -895,6 +907,8 @@ body.reader-open .wrap{padding-top:calc(56px + env(safe-area-inset-top,0px))}
 .finish-tip{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 12px}
 @media (prefers-color-scheme:dark){
   .lib-tab.on{color:#dbe9fb}
+  .lib-year-head:hover{background:rgba(63,115,184,.16)}
+  .lib-year-added{color:#c3daf7}
   .lib-band{color:#c3daf7}
   .lib-part{color:#86ecdc}
   .lib-add{background:#3f73b8;border-color:#3f73b8;color:#fff}
@@ -1026,7 +1040,7 @@ body.reader-open .wrap{padding-top:calc(56px + env(safe-area-inset-top,0px))}
           <button class="lib-tab" id="libTabImported" type="button" role="tab" aria-selected="false">我导入的</button>
           <input class="search-box lib-search" id="libSearch" type="search" placeholder="搜索年份、套别、标题或正文…" autocomplete="off">
         </div>
-        <div class="lib-meta"><span id="libMeta"></span><button class="btn ghost small" id="libClearSearch" type="button">清空搜索</button></div>
+        <div class="lib-meta"><span id="libMeta"></span><span class="lib-meta-btns"><button class="btn ghost small hidden" id="libToggleAll" type="button">展开全部</button><button class="btn ghost small" id="libClearSearch" type="button">清空搜索</button></span></div>
         <div class="lib-list" id="libList"></div>
         <div class="empty hidden" id="libEmpty">没有搜到匹配的真题，换个关键词试试。</div>
       </section>
@@ -1261,7 +1275,7 @@ try {
     return { id: x.id, exam: x.exam || "", band: x.band || "", label: x.label || "导入文章", part: x.label || "导入文章", title: x.title || "", text: x.text, source: x.source || "导入", createdAt: x.createdAt || Date.now(), builtin: false };
   });
 } catch(e){ importedLibrary = []; }
-var libTab = "builtin", libQuery = "";
+var libTab = "builtin", libQuery = "", libOpenYears = {};
 var PDF_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 var PDF_FALLBACK_KEY_PREFIX = "cet-reader-pdf-file-";
 var fontSize = 19;
@@ -1993,6 +2007,79 @@ function openLibEntry(id){
     openDoc(created[0].id);
   }
 }
+function libBuiltinYears(){
+  var seen = {}, years = [];
+  CET_LIBRARY.forEach(function(e){
+    var y = String(e.year || 0);
+    if (!seen[y]) { seen[y] = 1; years.push(y); }
+  });
+  years.sort(function(a, b){ return (+b) - (+a); });
+  return years;
+}
+function libYearIsOpen(year, isLatest, searching){
+  if (searching) return true;
+  var v = libOpenYears[year];
+  if (typeof v === "boolean") return v;
+  return !!isLatest;
+}
+function libUpdateToggleAll(){
+  var btn = $("libToggleAll");
+  if (!btn) return;
+  if (libTab !== "builtin" || libQuery) { btn.classList.add("hidden"); return; }
+  btn.classList.remove("hidden");
+  var years = libBuiltinYears();
+  var anyClosed = years.some(function(y, i){ return !libYearIsOpen(y, i === 0, false); });
+  btn.textContent = anyClosed ? "展开全部" : "收起全部";
+}
+function libBuildPaper(g){
+  var paper = document.createElement("div");
+  paper.className = "lib-paper";
+  var head = document.createElement("div");
+  head.className = "lib-paper-head";
+  var h = document.createElement("strong");
+  h.textContent = g.exam;
+  head.appendChild(h);
+  if (g.band) {
+    var bd = document.createElement("span");
+    bd.className = "lib-band";
+    bd.textContent = g.band;
+    head.appendChild(bd);
+  }
+  paper.appendChild(head);
+  g.items.forEach(function(e){
+    var row = document.createElement("div");
+    row.className = "lib-item";
+    row.dataset.libId = e.id;
+    var main = document.createElement("div");
+    main.className = "lib-item-main";
+    if (e.part) {
+      var part = document.createElement("span");
+      part.className = "lib-part";
+      part.textContent = e.part;
+      main.appendChild(part);
+    }
+    var tt = document.createElement("span");
+    tt.className = "lib-title";
+    tt.textContent = e.title || "（未命名）";
+    main.appendChild(tt);
+    var wc = document.createElement("span");
+    wc.className = "lib-words";
+    wc.textContent = libWordCount(e) + " 词" + (e.builtin ? "" : " · 来自 " + (e.source || "导入"));
+    main.appendChild(wc);
+    row.appendChild(main);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lib-add";
+    btn.dataset.libId = e.id;
+    var added = !!libDocByEntry(e.id);
+    btn.classList.toggle("added", added);
+    btn.textContent = added ? "已加入 · 打开" : "加入精读";
+    btn.addEventListener("click", function(ev){ ev.stopPropagation(); openLibEntry(e.id); });
+    row.appendChild(btn);
+    paper.appendChild(row);
+  });
+  return paper;
+}
 function renderCetLibrary(){
   var listEl = $("libList"), emptyEl = $("libEmpty"), metaEl = $("libMeta");
   if (!listEl) return;
@@ -2020,66 +2107,76 @@ function renderCetLibrary(){
     : "还没有导入的文章。用上方导入 PDF、拍照识别或粘贴英文段落后，会自动存进这里。";
   metaEl.textContent = q
     ? "搜到 " + list.length + " / 共 " + src.length + " 篇" + (libTab === "builtin" ? "（内置真题）" : "（我导入的）")
-    : (libTab === "builtin" ? "共 " + src.length + " 篇 · 点「加入精读」直接打开" : "共 " + src.length + " 篇 · 导入过的文章都保存在这里");
-  var groups = [];
+    : (libTab === "builtin"
+      ? "共 " + src.length + " 篇 · " + libBuiltinYears().length + " 个年份 · 点「加入精读」直接打开"
+      : "共 " + src.length + " 篇 · 导入过的文章都保存在这里");
   if (libTab === "builtin") {
-    var map = {};
+    /* 先按套别分组，再按年份归并，年份分类可折叠（默认只展开最新年份，搜索时自动全部展开） */
+    var papers = [], pmap = {};
     list.forEach(function(e){
-      if (!map[e.exam]) { map[e.exam] = { exam: e.exam, band: e.band, items: [] }; groups.push(map[e.exam]); }
-      map[e.exam].items.push(e);
+      if (!pmap[e.exam]) { pmap[e.exam] = { exam: e.exam, band: e.band, year: e.year || 0, items: [] }; papers.push(pmap[e.exam]); }
+      pmap[e.exam].items.push(e);
+    });
+    var years = [], ymap = {};
+    papers.forEach(function(p){
+      var key = String(p.year || 0);
+      if (!ymap[key]) { ymap[key] = { year: key, numYear: +key || 0, papers: [], passages: 0 }; years.push(ymap[key]); }
+      ymap[key].papers.push(p);
+      ymap[key].passages += p.items.length;
+    });
+    years.sort(function(a, b){ return b.numYear - a.numYear; });
+    years.forEach(function(yg, yi){
+      var open = libYearIsOpen(yg.year, yi === 0, !!q);
+      var yearLabel = yg.numYear ? yg.numYear + " 年" : "未标年份";
+      var sec = document.createElement("section");
+      sec.className = "lib-year" + (open ? "" : " collapsed");
+      sec.dataset.year = yg.year;
+      var head = document.createElement("button");
+      head.type = "button";
+      head.className = "lib-year-head";
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      head.setAttribute("aria-label", (open ? "收起" : "展开") + " " + yearLabel + " 真题");
+      var caret = document.createElement("span");
+      caret.className = "lib-year-caret";
+      caret.textContent = "▾";
+      caret.setAttribute("aria-hidden", "true");
+      head.appendChild(caret);
+      var yh = document.createElement("strong");
+      yh.textContent = yearLabel;
+      head.appendChild(yh);
+      var sub = document.createElement("span");
+      sub.className = "lib-year-sub";
+      sub.textContent = yg.papers.length + " 套 · " + yg.passages + " 篇";
+      head.appendChild(sub);
+      var addedN = 0;
+      yg.papers.forEach(function(p){ p.items.forEach(function(e){ if (libDocByEntry(e.id)) addedN++; }); });
+      if (addedN > 0) {
+        var addChip = document.createElement("span");
+        addChip.className = "lib-year-added";
+        addChip.textContent = "已加入 " + addedN + "/" + yg.passages;
+        head.appendChild(addChip);
+      }
+      head.addEventListener("click", function(){
+        var nowOpen = sec.classList.contains("collapsed");
+        sec.classList.toggle("collapsed", !nowOpen);
+        head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+        head.setAttribute("aria-label", (nowOpen ? "收起" : "展开") + " " + yearLabel + " 真题");
+        libOpenYears[yg.year] = nowOpen;
+        libUpdateToggleAll();
+      });
+      sec.appendChild(head);
+      var body = document.createElement("div");
+      body.className = "lib-year-body";
+      yg.papers.forEach(function(p){ body.appendChild(libBuildPaper(p)); });
+      sec.appendChild(body);
+      listEl.appendChild(sec);
     });
   } else {
+    var groups = [];
     list.forEach(function(e){ groups.push({ exam: e.exam || "未标注套别", band: e.band || "", items: [e] }); });
+    groups.forEach(function(g){ listEl.appendChild(libBuildPaper(g)); });
   }
-  groups.forEach(function(g){
-    var paper = document.createElement("div");
-    paper.className = "lib-paper";
-    var head = document.createElement("div");
-    head.className = "lib-paper-head";
-    var h = document.createElement("strong");
-    h.textContent = g.exam;
-    head.appendChild(h);
-    if (libTab === "builtin" && g.band) {
-      var bd = document.createElement("span");
-      bd.className = "lib-band";
-      bd.textContent = g.band;
-      head.appendChild(bd);
-    }
-    paper.appendChild(head);
-    g.items.forEach(function(e){
-      var row = document.createElement("div");
-      row.className = "lib-item";
-      row.dataset.libId = e.id;
-      var main = document.createElement("div");
-      main.className = "lib-item-main";
-      if (e.part) {
-        var part = document.createElement("span");
-        part.className = "lib-part";
-        part.textContent = e.part;
-        main.appendChild(part);
-      }
-      var tt = document.createElement("span");
-      tt.className = "lib-title";
-      tt.textContent = e.title || "（未命名）";
-      main.appendChild(tt);
-      var wc = document.createElement("span");
-      wc.className = "lib-words";
-      wc.textContent = libWordCount(e) + " 词" + (e.builtin ? "" : " · 来自 " + (e.source || "导入"));
-      main.appendChild(wc);
-      row.appendChild(main);
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "lib-add";
-      btn.dataset.libId = e.id;
-      var added = !!libDocByEntry(e.id);
-      btn.classList.toggle("added", added);
-      btn.textContent = added ? "已加入 · 打开" : "加入精读";
-      btn.addEventListener("click", function(ev){ ev.stopPropagation(); openLibEntry(e.id); });
-      row.appendChild(btn);
-      paper.appendChild(row);
-    });
-    listEl.appendChild(paper);
-  });
+  libUpdateToggleAll();
 }
 
 /* ---------- 01 区：词汇组卡片（一篇文章一整组，各自 5 次打卡） ---------- */
@@ -3171,6 +3268,12 @@ $("libTabBuiltin").addEventListener("click", function(){ libTab = "builtin"; ren
 $("libTabImported").addEventListener("click", function(){ libTab = "imported"; renderCetLibrary(); });
 $("libSearch").addEventListener("input", function(){ libQuery = this.value.trim(); renderCetLibrary(); });
 $("libClearSearch").addEventListener("click", function(){ libQuery = ""; $("libSearch").value = ""; renderCetLibrary(); $("libSearch").focus(); });
+$("libToggleAll").addEventListener("click", function(){
+  var years = libBuiltinYears();
+  var anyClosed = years.some(function(y, i){ return !libYearIsOpen(y, i === 0, false); });
+  years.forEach(function(y){ libOpenYears[y] = anyClosed; });
+  renderCetLibrary();
+});
 $("finishDocBtn").addEventListener("click", function(){
   var p = cur();
   if (!p || p.kind === "pdf") return;
