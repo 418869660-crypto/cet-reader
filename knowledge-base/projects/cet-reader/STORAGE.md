@@ -10,6 +10,8 @@ All data is local to the browser (no server). Current as of v3 (2026-12-26).
 | PDF binary (normal path) | IndexedDB `cet-reader-pdf-db`, object store `files` | key = doc id |
 | PDF binary fallback (≤2 MB, IndexedDB unavailable) | localStorage | `cet-reader-pdf-file-<docId>` |
 | Active home section | localStorage | `cet-reader-home-section-v1` |
+| Imported passage library (v14, 我导入的) | localStorage | `cet-reader-library-v1` — array of `{id, exam, label, title, source, text, createdAt}`; built-in 真题文库 is embedded in HTML (`#cetLibData`) |
+| Library link / finished state (v14) | localStorage, inside doc | `docs[].libId` (links doc to built-in `bNNN` or imported `imp-…` entry), `docs[].finished` (bool), `docs[].finishedAt` (ms) |
 | Font size (pre-existing) | localStorage | `cet-reader-fontsize-v1` |
 | Last saved time (pre-existing) | localStorage | `cet-reader-saved-at-v1` |
 | Legacy global five-day check-in | localStorage | `cet-reader-checkin-v1` — deleted on startup in v3 |

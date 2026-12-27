@@ -38,6 +38,14 @@ All testing was real-browser E2E against the delivered `D:\muse-work\cet-reader.
 | v3 suite regression on v4 file | v4 | 2026-12-26 | 41/41 passed, 0 page errors | `D:\Temp\cet-pdf3\test.js` | — |
 | Compact reader + HD render + smooth zoom E2E (current gate) | v5 | 2026-12-26 | 26/26 passed, 0 page errors; v4 suite 21/21 + v3 suite 41/41 on v5 file | `D:\Temp\cet-pdf5\test.js` | `D:\Temp\cet-pdf5\results.json`; `shots\` (11 evidence PNGs + smoke/probe); `cet-reader.v4.html` backup |
 | v2 pre-change backup | — | 2026-12-26 | — | — | `D:\Temp\cet-pdf3\cet-reader.v2.html` |
+| Embedded library + finished library E2E (current gate) | v14 | 2026-12-27 | 23/23 passed, 0 page errors; online live check passed (hash match, 92 entries, add/open, finished persist) | `D:\Temp\cet-library\test.mjs`; `D:\Temp\cet-library\live-check.mjs` | `D:\Temp\cet-library\results.json`; `shot-library-mobile.png`, `shot-finished.png`, `shot-lib-imported.png`, `shot-library-desktop-dark.png`, `shot-online.png`; `cet-reader.v13.html` backup |
+
+## Evidence highlights — v14 (23 checks, 2026-12-27)
+
+- **Embedded library**: section 02 shows 92 passages / 46 papers; newest first (2025年12月六级第1套); search `horror` filters and clear restores 92; mobile 390×844 no horizontal overflow; desktop 1280×900 dark mode renders 92 entries with no overflow.
+- **Select in reading section**: tapping 加入精读 creates doc (`source: 真题文库`, `libId`) and opens reader (448-word passage); back home shows 1 active card + library button `已加入 · 打开`; reload keeps both.
+- **Finished library**: card 学完了 moves doc to `#finishedGrid` (`finished=true`, `finishedAt`, persisted); 已学完 tab shows count/search/`移回在学`; reader button toggles 学完了 · 移入已学完 / 移回在学 and persists; 移回在学 returns doc to active.
+- **Import kept + saved to library**: paste import still creates doc and registers in `cet-reader-library-v1` (我导入的 shows 已加入 · 打开); deleting imported doc keeps library entry and re-adding recreates identical doc; real PDF upload (`2021.12六级真题第2套.pdf`) still extracts 2 passages and registers them (imported library 3 entries total). No uncaught page errors.
 
 ## Evidence highlights — v1 (19 checks)
 

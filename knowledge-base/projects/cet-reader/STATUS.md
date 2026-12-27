@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | complete — pending deploy |
-| Version | v5 |
-| Updated | 2026-12-26 |
+| Status | deployed (v14, 2026-12-27) |
+| Version | v14 |
+| Updated | 2026-12-27 |
 | Owner | user (project manager) |
-| Deliverable | `D:\muse-work\cet-reader.html` (223,093 bytes, 4,214 lines) |
+| Deliverable | `D:\muse-work\cet-reader.html` (586,651 bytes, 5,868 lines; SHA-256 `13168B98023BA8E66FD08982013092ACB4422699B98E9319E0DCCD022215F1FF`) |
 | Stale copy | `C:\Users\41886\Documents\Trae-CN\default\cet-reader.html` (152,323 bytes, v1-era, untouched since v1) |
 | Pre-change backup | `D:\Temp\cet-pdf5\cet-reader.v4.html` (v4 snapshot); older: `D:\Temp\cet-pdf4\cet-reader.v3.html`, `D:\Temp\cet-pdf3\cet-reader.v2.html` |
 | Git archive | none — `D:\muse-work` is not a Git repository |
@@ -14,7 +14,7 @@
 | Stack | single HTML file, inline CSS + vanilla JS, no React, no build step, no new runtime deps |
 | Third-party deps | PDF.js 3.11.174 via CDN (Apache-2.0); Tesseract.js 5.1.1 via CDN (Apache-2.0) |
 | UI language | Chinese |
-| Source reports | `D:\muse-work\cet-pdf-result.md`, `cet-pdf-result2.md`, `cet-pdf-result3.md`, `cet-pdf-result4.md`, `cet-pdf-result5.md` |
+| Source reports | `D:\muse-work\cet-pdf-result.md`, `cet-pdf-result2.md`, `cet-pdf-result3.md`, `cet-pdf-result4.md`, `cet-pdf-result5.md`, `cet-library-result.md` |
 | Related docs | `README.md`, `DECISIONS.md`, `STORAGE.md`, `TESTS.md` |
 
 ## Current features (v5)
@@ -87,6 +87,9 @@
 
 ### 阅读精读 section
 
+- **v14 embedded library (`真题文库`, `#cetLibCard`)** — 92 reading passages (46 papers × Passage One / Two, text only, no questions/options) extracted from the 46 CET PDFs in `D:\BaiduNetdiskDownload\01、真题PDF版（推荐打印）❤` that contain reading passages (5 of 51 PDFs are 1-page notes with no passages: 2022.06第3套, 2022.09第2/3套, 2023.03第2/3套). Embedded as `<script type="application/json" id="cetLibData">` and parsed into `CET_LIBRARY`. Two tabs: 内置真题 (grouped by paper, newest first, search over exam/title/body) and 我导入的 (`importedLibrary`, persisted in localStorage `cet-reader-library-v1`). Each row button 加入精读 creates a doc (`source: "真题文库"`, `libId`) in 我的精读文章 and opens the reader; already-added shows 已加入 · 打开 and opens the existing doc (marks kept).
+- **Imported saved to library**: `addDocs` registers every text import in section 02 (`PDF 提取`, `粘贴导入`, `照片导入`; excludes 示例 / PDF打卡 docs) into `importedLibrary`, deduped by exam+label+text; deleting the doc keeps the library entry so it can be re-added.
+- **Finished library (已学完)** — third tab in section 02 (`#tabFinished`, `#finishedPane`, `#finishedGrid`): user moves learned articles manually via card button 学完了 or reader button 学完了 · 移入已学完 (`doc.finished = true`, `finishedAt`); 移回在学 moves them back. Search and counts cover both active and finished; persisted in `cet-reader-docs-v1`, preserved by backup normalize.
 - **CET extraction**: existing `#pdfBtn` / `#pdfInput` extracts only `Passage One` (46–50) and `Passage Two` (51–55) into two `PDF 提取` cards.
 - **Other imports** (collapsible `其他精读导入：拍照识别 / 粘贴英文段落`): photo crop/OCR (Tesseract.js 5.1.1 CDN), paste English paragraph, demo button; all kept.
 - **Library**: `文章` / `生词本` tabs (stale `hidden` class on 生词本 fixed in v2), search `#searchInput`, count `#docsCount`, empty state `#docsEmpty`; 生词本 aggregates fluorescent-marked words with original sentence + RemNote copy actions + copy-all; search placeholder switches to `搜索生词或原句…`.
@@ -117,6 +120,8 @@
 |---|---|---|
 | Documents (text docs, marks, PDF metadata, highlights, check-in) | localStorage | `cet-reader-docs-v1` |
 | Per-doc check-in dates | localStorage, inside doc | `docs[].checkin.dates` (≤5 unique sorted `YYYY-MM-DD`) |
+| v14 imported library (我导入的) | localStorage | `cet-reader-library-v1` (array of `{id, exam, label, title, source, text, createdAt}`) |
+| v14 library link / finished state | localStorage, inside doc | `docs[].libId`, `docs[].finished` (bool), `docs[].finishedAt` |
 | PDF highlights | localStorage, inside doc | `docs[].pdfHighlights[]` |
 | PDF binary (normal) | IndexedDB `cet-reader-pdf-db`, store `files` | key = doc id |
 | PDF binary fallback (≤2 MB, IndexedDB unavailable) | localStorage | `cet-reader-pdf-file-<docId>` |
@@ -135,13 +140,14 @@
 | Per-PDF check-in + redesign | v3 | 2026-12-26 | 41/41 passed, 0 page errors | `D:\Temp\cet-pdf3\test.js` | `D:\Temp\cet-pdf3\results.json`, `shots\` (18 PNGs) |
 | Storage-failure / iPhone local-file fix | v4 | 2026-12-26 | 21/21 passed, 0 page errors; v3 suite regression 41/41 on v4 file | `D:\Temp\cet-pdf4\test.js` | `D:\Temp\cet-pdf4\results.json` (rerun on v5: 21/21), `shots\` |
 | Compact reader + HD PDF render + smooth zoom (current gate) | v5 | 2026-12-26 | 26/26 passed, 0 page errors; v4 suite 21/21 + v3 suite 41/41 regressions on v5 file | `D:\Temp\cet-pdf5\test.js` | `D:\Temp\cet-pdf5\results.json`, `shots\` (11 evidence PNGs), `cet-reader.v4.html` backup |
+| Embedded library + finished library (current gate) | v14 | 2026-12-27 | 23/23 passed, 0 page errors; live online check passed | `D:\Temp\cet-library\test.mjs` | `D:\Temp\cet-library\results.json`, `shot-library-mobile.png`, `shot-finished.png`, `shot-lib-imported.png`, `shot-library-desktop-dark.png`, `shot-online.png`, `cet-reader.v13.html` backup |
 
 - Environment: Windows, Microsoft Edge headless, `playwright-core`, local HTTP from `D:\muse-work`, real file inputs, real mouse events, real CDP touch pinch/pan, `pageerror` collected in every context.
 - Old regression suites (`cet-pdf-test.js`, `restructure-test.js`) assert the removed global check-in and are expected to fail by design; v5 suite is the current gate, and both v4 21-check and v3 41-check suites pass on v5 (run all three).
 
 ## Pending / Next steps
 
-- [ ] **Deploy v5** — no deployment was performed for v1–v5. Hosted URL and temporary deployment folder untouched; last deployed baseline is the pre-existing `ad800…` 阅读精读 snapshot. Ready-to-serve file: `D:\muse-work\cet-reader.html` (223,093 bytes).
+- [x] **Deploy v14** — deployed 2026-12-27 to site `37rnjrz3ujgz5la81i2` (https://37rnjrz3ujgz5la81i2.traesite.cn), deployment `dep_6b31192d812a1018118235e3`, status 9 / progress 100%, online SHA-256 matches local `13168B98…15F1FF` (586,651 B), live flow verified.
 - [ ] **Sync or retire stale workspace copy** — `C:\Users\41886\Documents\Trae-CN\default\cet-reader.html` is 152,323 bytes (v1-era). Copy v5 there or declare `D:\muse-work\cet-reader.html` the sole canonical deliverable.
 - [ ] **Git archive** — `D:\muse-work` is not a Git repository; no commit history exists for v1–v5. Backups: `D:\Temp\cet-pdf3\cet-reader.v2.html`, `D:\Temp\cet-pdf4\cet-reader.v3.html`, `D:\Temp\cet-pdf5\cet-reader.v4.html`. Init Git and archive v5 per global rule 6.
 - [ ] **Retire/update obsolete regression scripts** — `cet-pdf-test.js` and `restructure-test.js` target the removed global check-in (`#checkinCard`, `.checkin-day`, `#checkinBtn`); non-check-in coverage was re-verified in the v3 41-check suite.
@@ -169,3 +175,4 @@
 - 2026-12-26 **v3** — per-document 5-slot check-in replaces global check-in (legacy key deleted), visual redesign + dark mode, v3 CSS layer. 192,561 bytes / 3,732 lines. 41/41. `cet-pdf-result3.md`.
 - 2026-12-26 **v4** — storage-failure resilience: PDF opens from memory when binary persistence fails, non-blocking reimport notice, `pdfStored` flag + reimport-by-filename re-attach, IndexedDB open timeout / session skip, backup restore marking. 197,182 bytes / 3,808 lines. 21/21 new + 41/41 v3 regression. `cet-pdf-result4.md`.
 - 2026-12-26 **v5** — compact reading UI + HD PDF rendering: `pdf-reading` fullscreen layout (PDF viewport 89.8% of 390×844, 87.1% of 375×667), collapsible 34px check-in pill, compact single-row PDF toolbar, compact collapsible text-reader pen toolbar; dpr cap 2→3, max canvas 4096→6144 with 14MP budget and two-phase quick→HD offscreen swap; pinch GPU `translate3d/scale3d` + zoom inertia + rAF frame coalescing + pan/scroll inertia + smoothed Ctrl+wheel. 223,093 bytes / 4,214 lines. 26/26 new + 21/21 v4 + 41/41 v3 regressions. `cet-pdf-result5.md`.
+- 2026-12-27 **v14** — embedded 真题文库 (92 passages from 46 CET papers, JSON inline `#cetLibData`), select to add/open, 我导入的 persistent library (`cet-reader-library-v1`), 已学完 finished tab with manual move/back (card + reader buttons), backup preserves `libId/finished/finishedAt`; existing PDF/paste/photo import kept and auto-registers into library. 586,651 bytes / 5,868 lines. 23/23 new tests + live online check; deployed (`dep_6b31192d812a1018118235e3`). `cet-library-result.md`.
